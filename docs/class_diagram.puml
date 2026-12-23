@@ -1,0 +1,299 @@
+@startuml
+title Mars Factory - Class Diagram
+top to bottom direction
+skinparam backgroundColor white
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+skinparam classFontName Arial
+skinparam ArrowColor #64748B
+skinparam classBorderColor #94A3B8
+hide empty members
+
+enum ProductType #F4F0F8 {
+  ORE
+  COAL
+  METAL
+  PARTS
+  ELECTRONICS
+  ROBOT
+  NUM_TYPES
+}
+
+class Product #F4F0F8 {
+  -char* name
+  -ProductType type
+  -int price
+  +Product(const char* name, ProductType type, int price)
+  +Product(const Product& other)
+  +getName() : const char*
+  +getType() : ProductType
+  +getPrice() : int
+  +setPrice(int price) : void
+  +operator<(const Product& other) : bool
+}
+
+abstract class Robot #EDF7F5 {
+  -int id
+  -Machine* station
+  +Robot(int id)
+  {abstract} +work(Factory& factory) : void
+  {abstract} +clone() : Robot*
+  +assignTo(Machine* machine) : void
+  +recall() : void
+  +isAssigned() : bool
+  +print(ostream& os) : void
+}
+
+class WorkingRobot #EDF7F5 {
+  -int efficiency
+  +WorkingRobot(int id, int efficiency)
+  +work(Factory& factory) : void
+  +getEfficiency() : int
+  +clone() : Robot*
+}
+
+class ProductRobot #EDF7F5 {
+  +ProductRobot(int id, const char* name, int price)
+  +work(Factory& factory) : void
+  +clone() : Robot*
+}
+
+class Warehouse #EEF3FB {
+  -char* name
+  -int id
+  -int buildCost
+  -Inventory stock
+  -int capacity
+  +Warehouse(const char* name, int buildCost, int capacity)
+  +Warehouse(const Warehouse& other)
+  +getName() : const char*
+  +print(ostream& os) : void
+  +getStock() : Inventory&
+  +getCapacity() : int
+  +clone() : Warehouse*
+}
+
+abstract class Machine #EEF3FB {
+  -char* name
+  -int id
+  -int buildCost
+  -Warehouse& warehouse
+  -Recipe recipe
+  -int powerUse
+  -Robot* assignedRobot
+  +Machine(const char* name, int buildCost, Warehouse& warehouse, const Recipe& recipe, int powerUse)
+  +Machine(const Machine& other)
+  {abstract} +clone() : Machine*
+  +getName() : const char*
+  +print(ostream& os) : void
+  {abstract} +process(int& power) : bool
+  +canRun(int power) : bool
+  +setRobot(Robot* robot) : void
+  +getRobot() : Robot*
+  #getWarehouse() : Warehouse&
+  #getRecipe() : const Recipe&
+  #getPowerUse() : int
+  #setRecipe(const Recipe& recipe) : void
+}
+
+class Fabricator #EEF3FB {
+  +setOutput(const Recipe& recipe) : void
+  +process(int& power) : bool
+  +clone() : Machine*
+}
+
+class Assembler #EEF3FB {
+  +process(int& power) : bool
+  +clone() : Machine*
+}
+
+class Inventory #F4F0F8 {
+  -const Product* products[NUM_TYPES]
+  -int quantities[NUM_TYPES]
+  +Inventory()
+  +add(const Product& product, int quantity) : bool
+  +remove(ProductType type, int quantity) : bool
+  +getProduct(ProductType type) : const Product&
+  +getQuantity(ProductType type) : int
+  +total() : int
+  +operator+=(const Inventory& other) : Inventory&
+  +operator-=(const Inventory& other) : Inventory&
+  +operator[](ProductType type) : int&
+  +operator>=(const Inventory& other) : bool
+  +operator==(const Inventory& other) : bool
+  +operator<<(ostream& os, const Inventory& inv) : ostream&
+}
+
+class Recipe #F4F0F8 {
+  -const Product* inputs[NUM_TYPES]
+  -int requiredAmounts[NUM_TYPES]
+  -const Product* output
+  -int outputAmount
+  +Recipe(const Product& output, int outputAmount)
+  +setInput(const Product& product, int requiredQuantity) : void
+  +getInput(ProductType type) : const Product&
+  +getRequiredAmount(ProductType type) : int
+  +getOutput() : const Product&
+  +getOutputAmount() : int
+}
+
+class Order #FBF3E8 {
+  -ProductType type
+  -int quantity
+  -int arrivalTurn
+  -Market* destination
+  +Order(ProductType type, int quantity, Market& destination, int arrivalTurn)
+  +getDestination() : Market*
+  +getType() : ProductType
+  +getQuantity() : int
+  +isArrived(int turn) : bool
+}
+
+class Address #FBF3E8 {
+  -char* city
+  -char* street
+  -int buildingNumber
+  +Address(const char* city, const char* street, int buildingNumber)
+}
+
+class Market #FBF3E8 {
+  -Address address
+  -Inventory inventory
+  -double buyMarkup
+  +Market(const Address& address)
+  +getSellPrice(ProductType type) : int
+  +getBuyPrice(ProductType type) : int
+  +print(ostream& os) : void
+}
+
+class Ship <<Consumer>> #FBF3E8 {
+  -Inventory cargo
+  -int capacity
+  -int turnsUntilBack
+  -const Order* currentOrder
+  -Market* destination
+  +Ship(int capacity)
+  +Ship(const Ship& other)
+  +acceptOrder(const Order& order, Inventory& warehouseStock) : bool
+  +loadForOrder(const Order& order, Inventory& warehouseStock) : bool
+  +launch(Market& destination) : int
+  +isDocked() : bool
+  +update(Inventory& warehouseStock, int turn) : void
+}
+
+class Factory <<Producer>> #EAF0FA {
+  -Product** products
+  -int numProducts
+  -int maxProducts
+  -Order** orders
+  -int numOrders
+  -int maxOrders
+  -Machine** machines
+  -int numMachines
+  -int maxMachines
+  -Warehouse warehouse
+  -Robot** robots
+  -int numRobots
+  -int maxRobots
+  -Ship ship
+  -Market** markets
+  -int numMarkets
+  -int maxMarkets
+  -int credits
+  -int power
+  -int turn
+  +Factory(int startCredits)
+  +Factory(const Factory& other)
+  +addProduct(Product* product) : bool
+  +getProduct(ProductType type) : Product&
+  +getWarehouse() : Warehouse&
+  +getStock() : Inventory&
+  +addMarket(Market* market) : bool
+  +addMachine(Machine* machine) : bool
+  +deployRobot(Robot* robot) : bool
+  +assignRobot(int robotId, int machineId) : bool
+  +recallRobot(int robotId) : bool
+  +createOrder(int marketIndex, ProductType type, int quantity, int arrivalTurn) : bool
+  +dispatchOrder(const Order& order) : bool
+  +sellRobots(int amount) : bool
+  +operator++() : Factory&
+  +operator<<(ostream& os, const Factory& f) : ostream&
+}
+
+Robot <|-- ProductRobot
+Product <|-- ProductRobot
+Robot <|-- WorkingRobot
+Machine <|-- Fabricator
+Machine <|-- Assembler
+Factory "1" *-- "0..*" Product : product catalog
+Factory "1" *-- "0..*" Machine : machines
+Factory "1" *-- "1" Warehouse : warehouse
+Factory "1" *-- "0..*" Robot : robots (heterogeneous)
+Factory *-- Ship : ship
+Factory "1" *-- "0..*" Order : orders
+Factory "1" *-- "0..*" Market : markets
+Ship "0..1" o-- "0..1" Order : currentOrder
+Ship *-- Inventory : cargo
+Warehouse *-- Inventory : stock
+Machine *-- Recipe : recipe
+Market "1" *-- "1" Address : address
+Market *-- Inventory : inventory
+Inventory "0..*" o-- "0..*" Product : shared products
+Recipe "0..*" o-- "1..*" Product : shared inputs and output
+Ship "0..1" --> "0..1" Market : destination (pointer)
+Market "1" o-- "0..*" Order : orders
+Machine "0..*" --> "1" Warehouse : warehouse (reference)
+Machine o-- Robot : assignedRobot
+Robot --> Machine : station
+Inventory ..> ProductType
+Product ..> ProductType
+Recipe ..> ProductType
+
+note bottom of Factory
+  Owns one catalog Product per ProductType.
+  addProduct rejects duplicate product types.
+  Catalog entries are distinct from individual robot instances.
+  Catalog products outlive all borrowing inventories and recipes.
+  Factory stock is stored only in warehouse.stock.
+  getStock() returns warehouse.getStock() by reference.
+  Ship receives this same stock by reference.
+end note
+
+note bottom of Machine
+  process() and canRun() use warehouse.getStock().
+  Recipe defines the required quantities and output.
+end note
+
+note bottom of Warehouse
+  stock is the authoritative inventory of the factory.
+  Loading Ship transfers quantities from stock to cargo.
+  Market inventories and Ship cargo are separate locations.
+end note
+
+note bottom of Inventory
+  Borrows pointers to Factory catalog products.
+  quantities describes stock at this location only.
+  add and remove change local quantities without copying Products.
+end note
+
+note bottom of Recipe
+  Borrows input and output Products from the Factory catalog.
+  Each recipe keeps its own required quantities.
+  Two recipes can reference the same Product with quantity 3 each.
+  Unused input slots are null with required quantity zero.
+end note
+
+note bottom of Order
+  The constructor receives Market& and stores its address.
+  destination always points to exactly one Market.
+end note
+
+note bottom of Ship
+  Receives one order at a time.
+  Points to an existing order owned by Factory.
+  Does not copy or delete that order.
+  destination is stored as Market*.
+  launch(Market& destination) receives the target by reference.
+end note
+
+@enduml
