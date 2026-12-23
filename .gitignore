@@ -1,0 +1,15 @@
+.DS_Store
+._*
+__MACOSX/
+.vs/
+.vscode/
+*.o
+*.obj
+*.exe
+*.out
+factory
+Debug/
+Release/
+build/
+main
+*.dSYM/
